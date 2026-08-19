@@ -13,14 +13,29 @@ there is no reason to hold finished work back waiting for company.
 
 ## Next
 
+The release being put together now is built around conditional breakpoints, with a handful
+of small fixes and small requests riding along with them.
+
+**Conditional breakpoints.** The oldest standing request, and the shape to copy is Unreal's:
+a condition written as a C-like expression and checked when the breakpoint is reached, so one
+entry can say "anywhere in this range", "any write of this value to this port", or "when the
+instruction about to run is this one". That asks for more than registers and labels. The
+expression needs the port an `in` or an `out` used and the value that went with it, the
+address and the data of a memory access, and memory read through an expression, which is what
+turns a breakpoint into "stop when that page is switched in" or "stop when this byte changes".
+The evaluator behind the watcher already resolves registers, labels and parenthesised
+sub-expressions, and is where this grows from. Conditions are kept as plain text, and one that
+no longer parses marks its breakpoint invalid instead of failing the load, because the grammar
+will certainly grow after the first round of feedback.
+
 **A regression check.** All three platforms are built by CI now, every night and off a version
 tag, which means a broken build is noticed the same day - but a build that starts and shows
 the wrong picture still is not. TSConf was broken for about half a year before anyone noticed.
 The fixtures already exist - the 17 profiles and 34 roms in `config/` - so the useful minimum
 is: boot each profile, run a fixed number of frames, hash the frame buffer, compare against a
 stored golden image. Most of the machinery is there too; what is missing is a mode that runs
-N frames and exits. It then runs in every build, on every platform, including the ones nobody
-here can sit in front of.
+N frames and exits, which is the same counter the debugger wants anyway (see below). It then
+runs in every build, on every platform, including the ones nobody here can sit in front of.
 
 **macOS as a released platform.** The dmg CI builds has been confirmed working on a real
 machine, and there is somebody willing to test builds - which was the only thing the platform
@@ -34,11 +49,16 @@ next to it. Builds are arm64 only, and Intel Macs are not planned.
 
 The part of the emulator this fork cares most about.
 
-**Conditional breakpoints.** The oldest standing request. The expression evaluator in
-`src/watcher.cpp` already resolves registers, labels and parenthesised sub-expressions, so
-this is a condition on a breakpoint plus a call into what exists. The condition will be
-stored as plain text and an unknown syntax will mark the breakpoint invalid rather than fail
-the load, because the grammar will certainly grow after the first round of feedback.
+**Running on for a number of frames.** Stepping stops at an instruction; there is nothing that
+says "let it run fifty frames and stop there". It is the natural granularity for anything that
+draws, and it opens two more doors at once: driven from the command line rather than from the
+debugger it is the piece the regression check above is missing, and as a condition it is one
+of the first things a conditional breakpoint should be able to count.
+
+**Ports as input.** Deciding from the debugger what a read of the keyboard or a joystick port
+returns, and holding it until it is changed. It makes an input routine testable without
+somebody sitting at the keyboard, and it is the local half of the same idea as driving the
+emulator from outside.
 
 **Panels that detach and update live.** The panels are already dock widgets and the layout is
 already remembered between runs, but floating is switched off in the source. It was disabled
@@ -46,41 +66,35 @@ because the styling broke on a floating panel - that is the actual work, not the
 same change is what makes a panel useful while the machine runs rather than only when it is
 stopped.
 
-**Named layout presets**, and remembering the debugger window's own size, which is not saved
-today.
+**Appearance and layout.** Fonts and formats where they are still fixed, grouping where it
+has stopped making sense. None of this is one change - it is the ordinary upkeep of an
+interface people spend hours inside, adjusted as it gets used and as expectations move.
 
-**Appearance.** Font and address format as settings. Dump cell sizes should follow the font
-instead of being fixed, which is why the 8/16 bit dump does not line up at some font sizes.
-
-**The memory map panel should show what it looks like it shows.** It reads as a heat map but
-only says which pages are rom and which are ram. Xpeccy+ already collects per-cell read,
-write and exec counters, and this is where they belong. The panel does have a real function
-that is easy to miss - it switches banks, which is the only way to get the disassembler onto
-a page that is not currently mapped in.
-
-**Memory under the registers.** An option to show a couple of bytes at each register's
-address, beside the register in single-column mode and under it in two-column mode.
+**More out of the memory map panel.** It reads as a heat map but only says which pages are rom
+and which are ram, and its one real function is easy to miss entirely: it switches banks,
+which is the only way to get the disassembler onto a page that is not currently mapped in.
+Xpeccy+ already collects per-cell read, write and exec counters, and this is the panel they
+belong in.
 
 **A waveform for sound output.** The tape input has one; the AY and the beeper have nothing.
 Useful to anyone writing music or beeper routines.
 
 ## Interface
 
-**Border size should apply when Apply is pressed.** It does not today: the running machine
-picks the new size up straight away, but the window is only resized when the settings dialog
-is closed, so in between the picture is stretched into a window that no longer fits it. The
-two live in different places - the video layout is rebuilt from the dialog's `apply()`, the
-window from the handler that runs when the dialog goes away.
+**Settings where you expect them.** The options windows have grown by addition, and the
+grouping shows it. Expect the panels to be regrouped and redesigned as needs turn up, rather
+than the present arrangement being treated as fixed.
 
-**One set of sound chip settings, not three.** Type, clock and stereo mode are asked
-separately for each of the three PSGs, which is three times the questions for an answer nobody
-varies - a machine has one kind of chip in it, at one clock, wired one way. What does vary is
-how many chips there are and what the second one is, and that is already a single choice
-further down the same page. Chip settings become one set; anything that really is a different
-chip alongside the first, TSFM being the case that matters, belongs in that list of multichip
-modes rather than as three free-form slots.
+**Overscan.** The border setting stops at the edge of what the machine's layout calls the
+visible area; the blanking and retrace parts of the frame are not drawn at all. Demos that put
+graphics out there have nowhere to show them, and an option to keep the whole frame is what
+they need.
 
-## Playing
+**Screenshots that catch what was meant.** Taking a shot should follow what people actually
+want out of it: synchronised to the start of a frame, the active screen page on a 128K
+machine, gigascreen, and so on.
+
+## Gaming
 
 **Speed control.** Slow motion and a fast-forward multiplier on hotkeys. Fast mode today is
 only on or off.
@@ -106,11 +120,11 @@ taken again.
 
 Wanted, thought about, not scheduled.
 
-**Profiles as configurations.** Every profile is instantiated at startup and any change to
-the running machine immediately rewrites the profile it came from. There is no notion of a
-configuration you can start from a known state. Each profile also restores its own tape and
-disk from last time, so changing machine changes what is loaded - which is rarely what you
-wanted when you only meant to try the same program somewhere else.
+**Profiles become presets.** Every profile is instantiated at startup and any change to the
+running machine rewrites the profile it came from, so there is no known state to return to and
+nothing stops a configuration being overwritten by accident. The direction is a set of machine
+presets that ship with the emulator, kept apart from whatever you change yourself - which also
+makes updating Xpeccy+ a matter of replacing the presets instead of merging into them.
 
 **An SD card served from a folder.** Asked for on TSConf, and it would work the same on every
 machine here that has a card slot. Today the card is an image file that has to be built and
@@ -122,15 +136,44 @@ interface: boot sector, both copies of the table and the directory entries laid 
 the folder is mounted, and file data mapped onto clusters from there. Writing is a second
 feature, and a much bigger one than reading.
 
+**Timing on the 48K.** Where the interrupt sits in the frame and how much of it is visible
+have been measured against a real machine and against other emulators, and correcting them is
+a change of settings rather than of code. Contention is the part that is not: a block copy
+through contended memory costs about half of what it should, because only the two memory
+accesses of an instruction are charged for and not the cycles the processor spends holding an
+address on the bus, and reads from a port are not contended at all. Getting that right means
+per-instruction timing patterns in the processor core, which is deliberately not being opened
+up yet.
+
+**Sound as a subsystem.** One symptom is visible today: a chip's period is kept in whole
+nanoseconds, so an AY asked for 1.773447 MHz runs about 0.3% fast. Rather than patching that
+alone, sound wants a pass of its own - its own thread, a synchronisation model that does not
+depend on how the audio buffer happens to be filled, and possibly an outside AY implementation
+in place of the built-in one. None of that is decided; it is where the thinking is going.
+
 **RZX.** Recording is not supported at all, and images that carry a packed snapshot cannot be
 opened.
 
-**Remote control, and an editor talking to the emulator.** There is a small network interface
+**More of the emulator reachable from the command line.** A fair amount is there already - a
+profile's config directory, a binary at an address, a labels file, a fetch breakpoint, the
+starting PC and SP. What is missing is everything that lets a script decide what happened:
+running a set number of frames and exiting, writing out the screen, memory or registers, and
+saying through an exit code whether a breakpoint was hit. That turns the emulator into
+something a build can call, which is what automating development and debugging asks for, and
+it is the same groundwork the regression check needs.
+
+**Remote control, and an IDE talking to the emulator.** There is a small network interface
 already. The natural successor to the regression work, since both need the same thing: a way
-to drive the emulator without a person in front of it.
+to drive the emulator without a person in front of it. Speaking to DeZog is one candidate for
+what it would talk to, not a commitment.
 
 **Tape loading.** Auto-detect exists now but leans on how often the port is polled, which
-misreads a program sitting in a key-waiting loop. Faster loading of `.tzx` is a separate gap.
+misreads a program sitting in a key-waiting loop. Custom loaders are a separate gap: a `.tzx`
+that carries its own loader is played at tape speed, with none of the shortcuts the standard
+blocks get.
+
+**Recording video.** Sound can already be saved to a wav file while the machine runs; the
+picture cannot. Asked about now and then, nothing decided.
 
 **Fewer machines, better ones.** Support for platforms outside the ZX line will be switched
 off rather than deleted, at least while upstream fixes are still worth taking. Several
