@@ -85,6 +85,12 @@ Useful to anyone writing music or beeper routines.
 grouping shows it. Expect the panels to be regrouped and redesigned as needs turn up, rather
 than the present arrangement being treated as fixed.
 
+**Shortcuts that fit the platform.** Every key binding today has one default, carried over
+from Windows, on every platform - down to expecting a Pause key that a Mac keyboard does not
+have. The first person testing on macOS asked for the obvious things: opening settings on
+Cmd+, the way every native app does, and a base set of bindings chosen for that keyboard
+rather than borrowed from another one.
+
 **Overscan.** The border setting stops at the edge of what the machine's layout calls the
 visible area; the blanking and retrace parts of the frame are not drawn at all. Demos that put
 graphics out there have nowhere to show them, and an option to keep the whole frame is what
