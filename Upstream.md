@@ -8,9 +8,15 @@ idea", and without a note somewhere the same argument gets re-fought at the next
 Everything on this page is ZX Evo (TSConf) so far. That is not a coincidence: it is the part
 both this fork and upstream have been working on at the same time.
 
-**Merged through build `20260816`.** In a checkout with an `upstream` remote,
-`git log main..upstream/master` says the same thing and stays true without anyone
-maintaining it.
+**Resolved through build `20260824`.** In a checkout with an `upstream` remote,
+`git log main..upstream/master` lists the builds still waiting for a decision, and stays
+true without anyone maintaining it. A build that was looked at and left out is recorded
+with an empty `git merge -s ours <sha>` - it changes no files, it only keeps that list
+honest. The reason a build was left out lives here, not in the merge.
+
+Taking a skipped change later is a file-level job, not a merge: a merge would only bring
+what upstream has added on top of it. Diff the file against `upstream/master` and take it
+whole.
 
 ## Looked at, not merged
 
