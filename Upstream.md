@@ -1,24 +1,39 @@
 Xpeccy+ follows [Xpeccy](https://github.com/samstyle/Xpeccy) by SAM style as a one-way feed:
-upstream builds are merged in, nothing goes back the other way. Most of a merge is
-uneventful and needs no record beyond the commit itself. This page is for the rest - the
-upstream changes that were looked at and deliberately left out, and the places where this
-fork keeps an answer of its own. A merge commit cannot say "I took this file but not that
-idea", and without a note somewhere the same argument gets re-fought at the next merge.
+useful upstream work is taken from it, nothing goes back - upstream has pull requests
+disabled. Since 30 August 2026 this is not a GitHub fork either: the repository was detached
+from the fork network. Nothing about the feed changes, because the git side never depended on
+that label - `upstream` is a remote like any other, and the commands below are the same ones.
+
+Most of what gets taken is uneventful and needs no record beyond the commit itself. This page
+is for the rest - the upstream changes that were looked at and deliberately left out, and the
+places where this fork keeps an answer of its own. A commit cannot say "I took this file but
+not that idea", and without a note somewhere the same argument gets re-fought at the next
+build.
 
 Everything on this page is ZX Evo (TSConf) so far. That is not a coincidence: it is the part
 both this fork and upstream have been working on at the same time.
 
-**Resolved through build `20260824`.** In a checkout with an `upstream` remote,
-`git log main..upstream/master` lists the builds still waiting for a decision, and stays
-true without anyone maintaining it. A build that was looked at and left out is recorded
-with an empty `git merge -s ours <sha>` - it changes no files, it only keeps that list
-honest. The reason a build was left out lives here, not in the merge.
+## How a build is handled
 
-Taking a skipped change later is a file-level job, not a merge: a merge would only bring
-what upstream has added on top of it. Diff the file against `upstream/master` and take it
-whole.
+Take what is wanted with `git cherry-pick` - it keeps the author, and it keeps the choice at
+the level of a single change instead of a whole build. Then mark the build as dealt with:
 
-## Looked at, not merged
+    git merge -s ours <sha>
+
+That merge changes no files. Its only job is to make `git log main..upstream/master` list the
+builds still waiting for a decision, which a cherry-pick alone cannot do - it copies the
+content but leaves the build looking untouched forever. One mark closes everything before it,
+so a round of triage ends with a single `-s ours` on the newest build handled, whatever was
+taken and whatever was refused. Merging a build for its content is not the route any more.
+
+**Resolved through build `20260824`.** The reason a build was left out lives on this page, not
+in the merge that marks it.
+
+One consequence worth knowing: `-s ours` moves the merge base, so taking a skipped change
+later is a file-level job. A merge at that point would bring only what upstream has added on
+top of it. Diff the file against `upstream/master` and take it whole.
+
+## Looked at, not taken
 
 **Build `20260818` - the NOGFX and NOTSU bits of `#00AF`.** Skips the bitmap and text layer
 for the whole line when the picture is switched off, and adds the previously unimplemented
