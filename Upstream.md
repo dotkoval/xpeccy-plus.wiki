@@ -10,28 +10,33 @@ places where this fork keeps an answer of its own. A commit cannot say "I took t
 not that idea", and without a note somewhere the same argument gets re-fought at the next
 build.
 
-Everything on this page is ZX Evo (TSConf) so far. That is not a coincidence: it is the part
-both this fork and upstream have been working on at the same time.
+## How upstream is used
 
-## How a build is handled
+Since 12 September 2026, builds are no longer gone through one at a time. The two trees have
+diverged far enough - machines instead of profiles, a rebuilt raster and border, our own
+timing and pacing, the log, the ZX-only build, folders as disks, run-ahead - that reading a
+whole upstream build as a unit costs more than it returns, and most of what is in one lands
+in a place where this fork deliberately does something else.
 
-Take what is wanted with `git cherry-pick` - it keeps the author, and it keeps the choice at
-the level of a single change instead of a whole build. Then mark the build as dealt with:
+What still returns something is asking about one file, at the moment that file is being
+worked on:
 
-    git merge -s ours <sha>
+    git log upstream/master -- <path>
+    git diff main:<path> upstream/master:<path>
 
-That merge changes no files. Its only job is to make `git log main..upstream/master` list the
-builds still waiting for a decision, which a cherry-pick alone cannot do - it copies the
-content but leaves the build looking untouched forever. One mark closes everything before it,
-so a round of triage ends with a single `-s ours` on the newest build handled, whatever was
-taken and whatever was refused. Merging a build for its content is not the route any more.
+He knows this hardware, and a fix of his usually stands on its own. Both outside fixes in the
+BaseConf work of September 2026 came out of exactly that query: the screen position of the
+Evo text mode, and an NMI being taken ahead of a maskable interrupt. Take one with
+`git cherry-pick` when it applies, otherwise write it here and say in the commit message
+where it came from.
 
-**Resolved through build `20260824`.** The reason a build was left out lives on this page, not
-in the merge that marks it.
+The old routine marked each build as handled with `git merge -s ours`. That has stopped, and
+it should not be restarted: the mark moves the merge base, which would cut the per-file log
+above off at the mark - the one query still being relied on. `git log main..upstream/master`
+is therefore not a list of pending decisions any more. It is a feed to browse, and it grows.
 
-One consequence worth knowing: `-s ours` moves the merge base, so taking a skipped change
-later is a file-level job. A merge at that point would bring only what upstream has added on
-top of it. Diff the file against `upstream/master` and take it whole.
+Builds through `20260824` carry such a mark from the old routine; `20260828` and `20260830`
+were reimplemented here rather than merged, and nothing newer is marked at all.
 
 ## Looked at, not taken
 
