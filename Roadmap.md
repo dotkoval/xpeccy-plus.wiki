@@ -138,10 +138,9 @@ with no threading at all. It is also the shape the threaded version wants.
 **The beeper.** Decimation is dealt with. The filter that turns the 32 times oversampled
 signal back into 44.1 kHz was a plain average over a block that does not overlap, which folds
 everything above 22 kHz straight back into what you hear, and a square wave has plenty up
-there; a 512 tap sinc on a sliding window sits on the Sound page instead, off by default.
-What is left is the speaker itself - a real Spectrum rolls off above about 3 kHz and has no
-bottom end to speak of, which is two biquads - and deciding whether the filter should be on
-for everyone.
+there; a 512 tap sinc on a sliding window does it now, and every machine starts with it on.
+What is left is the speaker itself: a real Spectrum rolls off above about 3 kHz and has no
+bottom end to speak of, which is two biquads.
 
 **Input lag.** Measured on the picture: level with Spectaculator, and only MAME is faster.
 Sound lag has never been measured, and ideally the two match.
