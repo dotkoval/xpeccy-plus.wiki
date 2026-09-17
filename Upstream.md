@@ -65,12 +65,12 @@ position, which drags the interrupt around with whatever is on screen and, on a 
 puts it past the end of the line, where it is never reached at all. That is a freeze, and it
 was one, in a demo, reproducibly. Here the position comes from the register alone.
 
-**Colour 0 in text mode.** Upstream shows the border wherever a text pixel has colour 0.
-Only the tile and sprite layer is transparent; in the text layer colour 0 is a colour like
+**Color 0 in text mode.** Upstream shows the border wherever a text pixel has color 0.
+Only the tile and sprite layer is transparent; in the text layer color 0 is a color like
 any other, which is also what unreal does.
 
 **Palette writes take effect at the start of the next line** rather than in the middle of the
 line being drawn. This one is a deviation from the hardware and is written down as such:
 unreal applies such a write at once. Applying it mid-line here leaves single dots of the
-wrong colour, because the write lands a dot or two away from where the hardware would have
+wrong color, because the write lands a dot or two away from where the hardware would have
 put it, so the line boundary is the lesser of the two errors until the timing is exact.
