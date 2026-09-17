@@ -6,9 +6,9 @@ The focus is the experience of using the emulator - for development and for play
 ZX Spectrum compatible machines.
 
 Most of the order below serves one goal: telling people outside this project that it exists.
-What stands in the way is not features - it is machine presets that survive an update, and
-documentation. Everything that makes a stranger's first hour go well is ranked above
-everything only the author would notice.
+What stands in the way is not features - it is documentation, and a way into the emulator that
+does not begin with a right click. Everything that makes a stranger's first hour go well is
+ranked above everything only the author would notice.
 
 ## How releases work
 
@@ -17,26 +17,17 @@ A release ships when one thing is finished, not when a set of things is. Version
 
 ## Next
 
-**Presets instead of profiles.** A profile today is the machine *and* your settings in one
-file, it is rewritten the moment you change anything on the running machine, and updating
-Xpeccy+ overwrites what you had. The plan: machine presets ship with the emulator and stay
-untouched; a profile holds your own choices on top of one - "Default", "Gaming",
-"Development". Updating then means replacing the presets instead of merging into them.
-
 **Speed control and rewind.** Slow motion, a fast-forward multiplier, frame by frame, and a
 ring buffer of save states to step back through - on hotkeys, with a small control bar rather
-than the whole debugger window. The hard part is a snapshot that captures everything, mounted
-images included. Fast mode needs its own look as well: skipping the per-dot work would make it
-several times quicker than it is.
-
-**Fewer machines.** Support for platforms outside the ZX line gets switched off rather than
-deleted, while upstream fixes are still worth taking. It also removes a class of cosmetic
-problems - address fields sized for 32-bit addresses no ZX machine has - and shortens the list
-of debugger panels that have nothing to show.
+than the whole debugger window. Half of it is paid for: run-ahead takes a complete snapshot
+every frame. It also stands aside while a tape, a disk or an RZX recording is running, which
+is exactly what rewind has to survive, so that is the part still to build. Fast mode needs
+its own look as well: skipping the per-dot work would make it several times quicker than it
+is.
 
 **A regression check.** CI builds all three platforms nightly, so a broken build is caught the
 same day; a build that starts and shows the wrong picture is not - TSConf was broken for about
-half a year before anyone noticed. Boot each bundled profile, run a fixed number of frames,
+half a year before anyone noticed. Boot each bundled machine, run a fixed number of frames,
 hash the frame buffer, compare against a stored image. The missing piece is a mode that runs N
 frames and exits, which the debugger wants anyway.
 
@@ -53,32 +44,31 @@ count.
 returns, and holding it until it is changed - so an input routine can be tested with nobody at
 the keyboard.
 
-**Panels that float.** They are already dock widgets with a remembered layout, but floating is
-switched off in the source because the styling broke on a floating panel. That is the work. It
-is also what makes a panel useful beside the emulator while the machine runs - the heat map in
-particular, which wants a second layer showing only the current frame over the accumulated one.
+**Panels that float.** The screen and the sound chips already detach into windows of their
+own, which is what a panel beside the emulator is for while the machine runs. The rest are
+dock widgets with a remembered layout and floating switched off in the source, because the
+styling broke on a floating panel. That is the work, and the heat map is the one that wants
+it most - with a second layer showing only the current frame over the accumulated one.
 
-**Panels that match the machine.** The AY panel shows three chips whether the machine has
-three, one or none. The list of panels should follow the loaded machine.
+**Panels that match the machine.** The sound panel is built from the machine in front of it,
+one tab per chip that is really there. The rest of the list is not: a disk panel shows up on
+a machine with no drive.
 
-**A frame-budget view.** Right now the border is the profiler: you colour it and count
+**A frame-budget view.** Right now the border is the profiler: you color it and count
 stripes. The idea taking shape in the ZX coding chat is to record what the border did, or what
 was written to a debug port, and show it per frame as a strip beside the screen with some
 history - so a frame that runs over budget is visible without recording video and stepping
 through it. Nothing is settled, including whether the markers come from the Spectrum side or
 from breakpoints on labels.
 
-**Logging to a file.** Breakpoint hits and events as they happen, written out for something
-else to read. Asked for by TmK.
+**Logging to a file.** The emulator writes an event log; the debugger's own events are not in
+it. Breakpoint hits and watch changes as they happen, written out for something else to read.
+Asked for by TmK.
 
-**Small things people keep hitting.** A breakpoint gutter in the listing instead of colouring
+**Small things people keep hitting.** A breakpoint gutter in the listing instead of coloring
 the whole row; splitters you can actually grab; the pixel readout as its own indicator with
 the character cell and the T-state rather than a line of text; a key to switch the video page
-between 5 and 7; reloading the last snapshot and its labels together with one key (Alexander
-Kolnogorov); the memory dump losing its selection.
-
-**A waveform for sound output.** The tape input has one; the AY and the beeper have nothing.
-Useful to anyone writing music or beeper routines.
+between 5 and 7; the memory dump losing its selection.
 
 ## Interface
 
@@ -110,7 +100,7 @@ not follow the repository.
 **Opening archives.** A `.zip`, `.rar` or `.7z` with images inside, opened directly - the one
 image if there is one, a short list if there are several.
 
-**Screenshots that catch what was meant.** Synchronised to the start of a frame, the active
+**Screenshots that catch what was meant.** Synchronized to the start of a frame, the active
 screen page on a 128K machine, gigascreen.
 
 ## Picture and sound
@@ -132,7 +122,7 @@ CRT shader with knobs, not ten shaders each hard-coding a setting. Compile error
 a log too. Volutar is writing the shader itself.
 
 **Sound as a subsystem.** Latency now looks after itself, which was the loudest symptom. What
-is left is structural: sound wants its own thread and a synchronisation model that does not
+is left is structural: sound wants its own thread and a synchronization model that does not
 depend on how the audio buffer happens to be filled. Moving it does not make the work smaller,
 but it takes it off the one thread that must not fall behind - and there is a lot of it. Every
 chip in the machine is mixed 1.4 million times a second, because the whole output is
@@ -145,58 +135,33 @@ the beeper needs 32 times oversampling. The AY, the SAA and General Sound do not
 them at their own rate through a proper resampler cuts the cost of sound several times over
 with no threading at all. It is also the shape the threaded version wants.
 
-One visible bug rides along - a chip's period is kept in whole nanoseconds, so an AY asked for
-1.773447 MHz runs about 0.3% fast.
-
-**The beeper.** Digital sound comes out crunchier than it should, and the reason is now
-pinned down. The filter that turns the 32 times oversampled signal back into 44.1 kHz is a
-plain average of 32 samples, taken in blocks that do not overlap: a rectangular window, about
-13 dB down on its first sidelobe, so everything above 22 kHz folds back into the audible range
-barely attenuated. A square wave has plenty up there.
-
-The better path is already in the tree and switched off - USEKIH in xcore/sound.cpp - and it is
-switched off because it does not work. Three separate faults: the cutoff comes out at 30 Hz
-where about 20 kHz was meant, the window has the signs of its cosine terms flipped so it is
-inside out (weight at both ends, a hole in the middle), and a one-sided impulse response is
-applied across a block as though it were symmetric. The result is worse than the average it
-replaces, which is presumably what was heard.
-
-What it wants is a real polyphase decimator - a filter several decimation periods long, 128 to
-256 taps, on a sliding window rather than a block. That is a few million multiplies a second,
-nothing beside the mixing above it. On top of that goes the speaker itself: a real Spectrum
-rolls off above about 3 kHz and has no bottom end to speak of, which is two biquads. Volutar
-has been measuring both.
+**The beeper.** Decimation is dealt with. The filter that turns the 32 times oversampled
+signal back into 44.1 kHz was a plain average over a block that does not overlap, which folds
+everything above 22 kHz straight back into what you hear, and a square wave has plenty up
+there; a 512 tap sinc on a sliding window sits on the Sound page instead, off by default.
+What is left is the speaker itself - a real Spectrum rolls off above about 3 kHz and has no
+bottom end to speak of, which is two biquads - and deciding whether the filter should be on
+for everyone.
 
 **Input lag.** Measured on the picture: level with Spectaculator, and only MAME is faster.
 Sound lag has never been measured, and ideally the two match.
 
-Three things are left, cheapest first. The pads are polled on a 20 ms timer, which is 10 ms of
-lag on average for the price of one number (see below). The frame reaches the window through
-two turns of the event loop rather than one - the emulation's signal, and a second event posted
-from inside it - and the second one has never been explained. And the picture goes out through
-a QOpenGLWidget, which Qt draws into a framebuffer of its own and then composites; a native
-surface would skip that copy, but the window's whole painting model rests on that widget, so
-this is a measurement to take before it is a change to make.
+Two things are left. The frame reaches the window through two turns of the event loop rather
+than one - the emulation's signal, and a second event posted from inside it - and the second
+one has never been explained. And the picture goes out through a QOpenGLWidget, which Qt
+draws into a framebuffer of its own and then composites; a native surface would skip that
+copy, but the window's whole painting model rests on that widget, so this is a measurement to
+take before it is a change to make.
 
-Past those, the only way left is run-ahead: keep the machine a frame or two in front, and show
-the frame in which the key has already been pressed. It is what puts an emulator ahead of the
-hardware it emulates, there is nine times the processor budget spare to pay for it, and it
-needs the same complete snapshot rewind needs - build it once, get both. One thing has to move
-first: the breakpoint and heat maps sit in the middle of Computer and are eight megabytes of
-it, so the state worth copying is not a contiguous run. Put them at the end and a run-ahead
-state is a couple of hundred kilobytes and a memcpy.
+Run-ahead is in and off by default: it doubles the emulation work and puts the picture
+slightly ahead of the sound. Fixing that offset is what would let it be the default.
 
 ## Playing
 
-**Gamepads identified properly.** Devices are keyed by name, which is why a pad is not always
-recognised again after replugging.
-
-**Input read more than once a frame.** The keyboard was never the problem: a key press goes
-straight to the machine as the event arrives, not at a frame boundary. The pads are the ones on
-a timer, and it is a 20 ms timer set in two places - the gamepad controller's own, and the
-autorepeat tick beside it. Reading a pad's state costs almost nothing, so this is a 20 that
-should be a 2, and about 8 ms off the average lag for it. A thread of its own is the step after
-that, and only worth taking once a heavier shader starts holding the interface thread up.
+**Pads read off events rather than a timer.** They are polled every 2 ms now, which is as
+good as a timer gets; reading them as SDL reports them would drop the last millisecond and
+the polling with it. A thread of their own is the step after that, and only worth taking
+once a heavier shader starts holding the interface thread up.
 
 ## Automation
 
@@ -226,8 +191,7 @@ navigates to that address, and almost nobody knows.
 
 ## Further out
 
-**RZX.** Recording is not supported at all, and images that carry a packed snapshot cannot be
-opened.
+**RZX.** Recording is not supported at all. Playback is, packed snapshots included.
 
 **Tape loading.** Auto-detect leans on how often the port is polled, which misreads a program
 sitting in a key-waiting loop. Custom loaders are a separate gap: a `.tzx` carrying its own
@@ -278,14 +242,11 @@ sprites and layer compositing, and something like two and a half after. Tight on
 laptop, fine on a desktop. What rules it out is the size of the job, not the frame rate. MAME
 is the best option for it today.
 
-**TSFM, ZXM-Moonsound and other later sound hardware.** TSFM is much the smaller of the two -
-upstream has a YM2203 core that Xpeccy+ inherits, and what is left is decoding the ports and
-fixing the timers, the status register and CSM, none of which are right yet. Moonsound is a
-different size of job: an OPL4 is an OPL3 with a 24 voice sampler bolted on, the samples live
-in a two megabyte rom nobody can ship, and the card itself was built in tiny numbers. Both wait
-for someone who uses them to ask.
+**ZXM-Moonsound and other later sound hardware.** An OPL4 is an OPL3 with a 24 voice sampler
+bolted on, the samples live in a two megabyte ROM nobody can ship, and the card itself was
+built in tiny numbers. It waits for someone who uses one to ask.
 
 ## Contributing
 
-Issues and pull requests are welcome, including "this profile is wrong" - single-handed
+Issues and pull requests are welcome, including "this machine is wrong" - single-handed
 projects miss things, and machine settings are where they get missed most.
