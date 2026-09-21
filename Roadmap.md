@@ -196,10 +196,10 @@ navigates to that address, and almost nobody knows.
 **Tape loading.** Fast loading runs any loader flat out and skips the edge loops it knows, and
 the tape stops after a loader it knows. Two things are left. Loading is still drawn dot by dot
 for every T of the load, which is most of the time it takes now. And the tape input is taken
-as a clean signal: on a real 48K it passes a capacitor, and a wav pre-equalised for that -
+as a clean signal: on a real 48K it passes a capacitor, and a WAV pre-equalised for that -
 DeciLoad ships one - only loads if the emulator models it, which no emulator does.
 
-**Recording video.** Sound can already be saved to a wav file while the machine runs; the
+**Recording video.** Sound can already be saved to a WAV file while the machine runs; the
 picture cannot, and people capture the window instead. Asked about now and then.
 
 Most of it is already there. Screenshots know about formats, intervals and what to leave out;
