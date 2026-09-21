@@ -17,28 +17,28 @@ A release ships when one thing is finished, not when a set of things is. Version
 
 ## Next
 
-**Speed control and rewind.** Slow motion, a fast-forward multiplier, frame by frame, and a
-ring buffer of save states to step back through - on hotkeys, with a small control bar rather
-than the whole debugger window. Half of it is paid for: run-ahead takes a complete snapshot
-every frame. It also stands aside while a tape, a disk or an RZX recording is running, which
-is exactly what rewind has to survive, so that is the part still to build. Fast mode needs
-its own look as well: skipping the per-dot work would make it several times quicker than it
-is.
+**Speed control and rewind.** Slow motion and overclocking are one slider now, and fast
+forward runs at eighteen to thirty times real time on most machines. What is left is frame by
+frame, and a ring buffer of save states to step back through - on hotkeys, with a small
+control bar rather than the whole debugger window. Half of it is paid for: run-ahead takes a
+complete snapshot every frame. It also stands aside while a tape, a disk or an RZX recording
+is running, which is exactly what rewind has to survive, so that is the part still to build.
 
 **A regression check.** CI builds all three platforms nightly, so a broken build is caught the
 same day; a build that starts and shows the wrong picture is not - TSConf was broken for about
 half a year before anyone noticed. Boot each bundled machine, run a fixed number of frames,
-hash the frame buffer, compare against a stored image. The missing piece is a mode that runs N
-frames and exits, which the debugger wants anyway.
+hash the frame buffer, compare against a stored image. The runner exists: `--bench` runs a
+machine with no window for N frames and hashes every frame, sample and byte of memory, which
+is how the speed-up of September 2026 was shown to change nothing. What is missing is the
+stored references and a CI job that compares against them.
 
 ## Debugger
 
 The part of the emulator this fork cares most about.
 
 **Run for N frames.** Stepping stops at an instruction; nothing says "run fifty frames and
-stop". It is the natural granularity for anything that draws, it is what the regression check
-above is missing, and it is one of the first things a breakpoint condition should be able to
-count.
+stop". It is the natural granularity for anything that draws, and it is one of the first
+things a breakpoint condition should be able to count.
 
 **Ports as input.** Deciding from the debugger what a read of the keyboard or a joystick port
 returns, and holding it until it is changed - so an input routine can be tested with nobody at
@@ -61,9 +61,9 @@ history - so a frame that runs over budget is visible without recording video an
 through it. Nothing is settled, including whether the markers come from the Spectrum side or
 from breakpoints on labels.
 
-**Logging to a file.** The emulator writes an event log; the debugger's own events are not in
-it. Breakpoint hits and watch changes as they happen, written out for something else to read.
-Asked for by TmK.
+**Logging to a file.** The emulator writes an event log, and a breakpoint can put a line in it
+on every hit, with the registers and the pages. Watch changes are not in it yet, and the
+breakpoint list does not show which points log. Asked for by TmK.
 
 **Small things people keep hitting.** A breakpoint gutter in the listing instead of coloring
 the whole row; splitters you can actually grab; the pixel readout as its own indicator with
@@ -124,7 +124,8 @@ a log too. Volutar is writing the shader itself.
 **Sound as a subsystem.** Latency now looks after itself, which was the loudest symptom. What
 is left is structural: sound wants its own thread and a synchronization model that does not
 depend on how the audio buffer happens to be filled. Moving it does not make the work smaller,
-but it takes it off the one thread that must not fall behind - and there is a lot of it. Every
+but it takes it off the one thread that must not fall behind - and there is a lot of it, more
+than half of what the emulator spends at normal speed. Every
 chip in the machine is mixed 1.4 million times a second, because the whole output is
 oversampled 32 times for the sake of the beeper alone. The chips cannot simply be handed to
 another thread while the emulation writes their registers; what makes it possible is a queue of
@@ -192,9 +193,11 @@ navigates to that address, and almost nobody knows.
 
 **RZX.** Recording is not supported at all. Playback is, packed snapshots included.
 
-**Tape loading.** Auto-detect leans on how often the port is polled, which misreads a program
-sitting in a key-waiting loop. Custom loaders are a separate gap: a `.tzx` carrying its own
-loader is played at tape speed, with none of the shortcuts the standard blocks get.
+**Tape loading.** Fast loading runs any loader flat out and skips the edge loops it knows, and
+the tape stops after a loader it knows. Two things are left. Loading is still drawn dot by dot
+for every T of the load, which is most of the time it takes now. And the tape input is taken
+as a clean signal: on a real 48K it passes a capacitor, and a wav pre-equalised for that -
+DeciLoad ships one - only loads if the emulator models it, which no emulator does.
 
 **Recording video.** Sound can already be saved to a wav file while the machine runs; the
 picture cannot, and people capture the window instead. Asked about now and then.
@@ -233,13 +236,12 @@ feature: 28 MHz and its speed modes, the copper, extra video modes, sprites, DMA
 banking and esxDOS. Six to eight thousand lines of new code, against a target that keeps
 moving - core firmware, NextZXOS, and a software library that grows every month.
 
-Speed is not the objection it was written up as. Measured in fast mode on a 2026 desktop, a
-128K machine runs at 461 fps and TSConf at 477 - about nine and a half times real time. At
-28 MHz the dot loop costs the same, because the pixel clock does not change; only the
-processor side grows. That puts the honest estimate at four to five times real time before
-sprites and layer compositing, and something like two and a half after. Tight on a weak
-laptop, fine on a desktop. What rules it out is the size of the job, not the frame rate. MAME
-is the best option for it today.
+Speed is not the objection it was written up as. At 28 MHz the dot loop costs the same,
+because the pixel clock does not change; only the processor side grows. Fast forward runs a
+128K machine at about eighteen times real time, and TSConf - the nearest thing here to a
+machine with layers and a fast processor - at about six. Tight on a weak laptop, fine on a
+desktop. What rules it out is the size of the job, not the frame rate. MAME is the best option
+for it today.
 
 **ZXM-Moonsound and other later sound hardware.** An OPL4 is an OPL3 with a 24 voice sampler
 bolted on, the samples live in a two megabyte ROM nobody can ship, and the card itself was
