@@ -79,9 +79,10 @@ who will not be told where to click.
 **The fullscreen menu.** That right-button menu does not appear in fullscreen on Windows. The
 cause is known - exclusive flip presentation - the fix is not.
 
-**Settings where you expect them.** The options pages have grown by addition and it shows,
-worst on the hotkey page: one flat list, most of the width empty. Group it by where the key
-works, and keep regrouping the rest as needs turn up.
+**Settings where you expect them.** The machine's devices are on one page now, and what is
+in the drives is on the right-click menu rather than in Options. The rest has grown by
+addition and it shows, worst on the hotkey page: one flat list, most of the width empty.
+Group it by where the key works, and keep regrouping the rest as needs turn up.
 
 **Shortcuts that fit the platform.** macOS now has Cmd+, and Cmd+Q; what is still missing is a
 base set chosen for that keyboard instead of borrowed from Windows.
