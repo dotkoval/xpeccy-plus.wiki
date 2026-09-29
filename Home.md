@@ -8,8 +8,8 @@ ships in the release next to the emulator instead.
 - **[Roadmap](Roadmap)** - what is being worked on, and what the things people ask for
   would actually cost.
 
-- **[Upstream](Upstream)** - which upstream builds are in, and what was deliberately left
-  out of them.
+- **[Upstream](Upstream)** - how upstream is used now, what was deliberately left out, and
+  where this fork keeps an answer of its own.
 
 Bugs and feature requests belong in
 [issues](https://github.com/dotkoval/xpeccy-plus/issues); the list of what has already

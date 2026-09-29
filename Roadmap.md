@@ -17,12 +17,9 @@ A release ships when one thing is finished, not when a set of things is. Version
 
 ## Next
 
-**Speed control and rewind.** Slow motion and overclocking are one slider now, and fast
-forward runs at eighteen to thirty times real time on most machines. What is left is frame by
-frame, and a ring buffer of save states to step back through - on hotkeys, with a small
-control bar rather than the whole debugger window. Half of it is paid for: run-ahead takes a
-complete snapshot every frame. It also stands aside while a tape, a disk or an RZX recording
-is running, which is exactly what rewind has to survive, so that is the part still to build.
+**Frame by frame.** Rewind, slow motion and fast forward are on keys now. What is left is
+stepping the machine one frame at a time while it is paused, on a hotkey, with a small
+control bar rather than the whole debugger window.
 
 **A regression check.** CI builds all three platforms nightly, so a broken build is caught the
 same day; a build that starts and shows the wrong picture is not - TSConf was broken for about
@@ -195,24 +192,9 @@ navigates to that address, and almost nobody knows.
 **RZX.** Recording is not supported at all. Playback is, packed snapshots included.
 
 **Tape loading.** Fast loading runs any loader flat out and skips the edge loops it knows, and
-the tape stops after a loader it knows. Two things are left. Loading is still drawn dot by dot
-for every T of the load, which is most of the time it takes now. And the tape input is taken
-as a clean signal: on a real 48K it passes a capacitor, and a WAV pre-equalised for that -
+the tape stops after a loader it knows. What is left is the tape input, which is taken as a
+clean signal: on a real 48K it passes a capacitor, and a WAV pre-equalised for that -
 DeciLoad ships one - only loads if the emulator models it, which no emulator does.
-
-**Recording video.** Sound can already be saved to a WAV file while the machine runs; the
-picture cannot, and people capture the window instead. Asked about now and then.
-
-Most of it is already there. Screenshots know about formats, intervals and what to leave out;
-sound knows how to write itself to a file as it plays; and the two are already in step, because
-the frame and the sample are counted off the same emulated clock in the same loop. What is
-missing is a container.
-
-It should be ffmpeg, run as a separate process with raw frames and raw sound going in on a
-pipe. That is a couple of hundred lines against writing a container by hand, it produces files
-that open everywhere, and running it as a process rather than linking libavcodec is what keeps
-Xpeccy+ under its own license. Where it is not installed, offer to fetch it, and say plainly
-what is being fetched and on what terms.
 
 **Timing on the rarer machines.** The 48K, 128K, +2 and +2A/+3 are done and tested against
 real hardware. Scorpion, the ATMs and the rest have almost no precise timing tests to check
