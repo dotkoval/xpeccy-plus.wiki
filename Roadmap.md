@@ -179,7 +179,7 @@ candidate for what it would talk to, not a commitment.
 
 ## Documentation
 
-Getting started and a debugger guide, in English, travelling with the release rather than
+Getting started and a debugger guide, in English, traveling with the release rather than
 living somewhere else. Written after the debugger layout settles - screenshots taken before a
 rework have to be taken again.
 
@@ -193,12 +193,13 @@ navigates to that address, and almost nobody knows.
 
 **Tape loading.** Fast loading runs any loader flat out and skips the edge loops it knows, and
 the tape stops after a loader it knows. What is left is the tape input, which is taken as a
-clean signal: on a real 48K it passes a capacitor, and a WAV pre-equalised for that -
+clean signal: on a real 48K it passes a capacitor, and a WAV pre-equalized for that -
 DeciLoad ships one - only loads if the emulator models it, which no emulator does.
 
-**Timing on the rarer machines.** The 48K, 128K, +2 and +2A/+3 are done and tested against
-real hardware. Scorpion, the ATMs and the rest have almost no precise timing tests to check
-against, so they may still be off.
+**Timing on the rarer machines.** The 48K, 128K, +2 and +2A/+3 are tested against real
+hardware. The two Scorpion boards and the Profi v3 follow their schematics, the v3 checked
+on a real board, and ZX Evo follows its FPGA sources. ATM Turbo 2+, ZXM-Phoenix and
+the Profi v5 have nothing precise to check against yet, so they may still be off.
 
 **divMMC and esxDOS.** The one piece of add-on hardware here worth the trouble: still sold,
 still written for, and how people move files onto a real Spectrum today. Most of the cost is

@@ -42,21 +42,18 @@ were reimplemented here rather than merged, and nothing newer is marked at all.
 
 **Build `20260818` - the NOGFX and NOTSU bits of `#00AF`.** Skips the bitmap and text layer
 for the whole line when the picture is switched off, and adds the previously unimplemented
-bit that turns tiles and sprites off. Prepared and built here, not merged. Both bits are
-already handled where the picture is drawn in this fork, so what actually changes is text
-mode under NOGFX and NOTSU itself, and nothing tested here exercises either. It is waiting
-for a reason to go in, not for a fix. The one thing worth checking before it does: the bit
-that is said to be NOTSU is upstream's reading of the hardware, and the TSConf documentation
-does not describe it.
+bit that turns tiles and sprites off. Prepared and built here, not merged, and no longer
+needed: both bits, and the way the layers mix around them, now come from the TSConf FPGA
+sources (`video_render.v`), which confirm upstream's reading of NOTSU.
 
 **Build `20260819` - the line rendered in the horizontal blanking.** Moves the whole-line
 pre-render from the start of the line into the blanking, so that a line is prepared one line
 ahead the way the video controller does it, and rewrites the frame interrupt position to
 match. Tried and rejected: sprites come out shifted and the top line of the picture fills
 with rubbish. The same shows on upstream's own build, so it is not something the merge
-introduced. The reasoning behind it is sound and may come back later - the interrupt position
-really is counted from the leading edge of the blanking, which the tsconf firmware confirms -
-but the change as it stands costs more than it fixes.
+introduced. The reasoning behind it was sound, and the idea is in now, written from the FPGA
+sources rather than taken from this build: the line registers are latched at the start of
+the blanking, and tiles and sprites are drawn a line ahead.
 
 ## Kept different on purpose
 
@@ -67,10 +64,5 @@ was one, in a demo, reproducibly. Here the position comes from the register alon
 
 **Color 0 in text mode.** Upstream shows the border wherever a text pixel has color 0.
 Only the tile and sprite layer is transparent; in the text layer color 0 is a color like
-any other, which is also what unreal does.
-
-**Palette writes take effect at the start of the next line** rather than in the middle of the
-line being drawn. This one is a deviation from the hardware and is written down as such:
-unreal applies such a write at once. Applying it mid-line here leaves single dots of the
-wrong color, because the write lands a dot or two away from where the hardware would have
-put it, so the line boundary is the lesser of the two errors until the timing is exact.
+any other, which is also what Unreal does. Only GFXOVR changes that: with it, the text
+covers the tiles and sprites with its letters alone.
