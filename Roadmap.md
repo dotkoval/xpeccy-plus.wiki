@@ -29,6 +29,13 @@ machine with no window for N frames and hashes every frame, sample and byte of m
 is how the speed-up of September 2026 was shown to change nothing. What is missing is the
 stored references and a CI job that compares against them.
 
+**divMMC and esxDOS.** The one piece of add-on hardware here worth the trouble: still sold,
+still written for, and how people move files onto a real Spectrum today. Most of the cost is
+already paid - the SD card is emulated, and so is serving a host folder as one - so what is
+left is the paging, which is small. It is also half of what a ZX Next would need, if that day
+ever comes. The rest of the classic peripherals - Interface 1, +D, Multiface, Opus - are a long
+list, and Fuse has all of them; matching it there is not what would bring anyone here.
+
 ## Debugger
 
 The part of the emulator this fork cares most about.
@@ -51,6 +58,11 @@ it most - with a second layer showing only the current frame over the accumulate
 one tab per chip that is really there. The rest of the list is not: a disk panel shows up on
 a machine with no drive.
 
+**Developing for TSConf and ZX Evo.** The panels are built around a 128K. TSConf's sprites,
+tiles and layers, its DMA and its own registers, and the ZX Evo's ports have nothing that
+shows them, so anyone writing for those machines works blind exactly where the machine differs.
+A viewer for each, in the same style as the rest of the debugger.
+
 **A frame-budget view.** Right now the border is the profiler: you color it and count
 stripes. The idea taking shape in the ZX coding chat is to record what the border did, or what
 was written to a debug port, and show it per frame as a strip beside the screen with some
@@ -69,9 +81,13 @@ between 5 and 7; the memory dump losing its selection.
 
 ## Interface
 
-**A menu in the emulator window.** Everything is on the right mouse button today, which nobody
+**A main window with a menu.** Everything is on the right mouse button today, which nobody
 finds. This is the one thing standing between the emulator and people outside the local scene,
-who will not be told where to click.
+who will not be told where to click. The window gets what a desktop program has: a menu bar, a
+toolbar for the few things used all the time, and a status bar. The status bar is also where
+the hint bar goes - the important keys along the bottom of the window, the way Norton Commander
+and the ZX Next menu do it. Asked for by Sergei Smirnov, and it answers the discoverability
+problem better than a manual does.
 
 **The fullscreen menu.** That right-button menu does not appear in fullscreen on Windows. The
 cause is known - exclusive flip presentation - the fix is not.
@@ -81,12 +97,11 @@ in the drives is on the right-click menu rather than in Options. The rest has gr
 addition and it shows, worst on the hotkey page: one flat list, most of the width empty.
 Group it by where the key works, and keep regrouping the rest as needs turn up.
 
-**Shortcuts that fit the platform.** macOS now has Cmd+, and Cmd+Q; what is still missing is a
-base set chosen for that keyboard instead of borrowed from Windows.
-
-**A hint bar.** The important keys along the bottom of the window, the way Norton Commander and
-the ZX Next menu do it. Asked for by Sergei Smirnov, and it answers the discoverability
-problem better than a manual does.
+**Hotkeys chosen, not accumulated.** The key map grew one binding at a time. It wants going
+over as a whole - which keys the everyday actions get, and which clash with what a game or the
+host expects - with a base set chosen for each platform rather than borrowed from Windows;
+macOS has Cmd+, and Cmd+Q so far and little else. Best done together with the menu, which shows
+every action beside its key.
 
 **Telling you there is a new version.** Releases are already published by CI and the version
 being run is already known, so checking is a web request and a comparison. Say so quietly, show
@@ -119,6 +134,12 @@ to suit every console ever made, which is also what keeps it quick. The aim is s
 CRT shader with knobs, not ten shaders each hard-coding a setting. Compile errors should reach
 a log too. Volutar is writing the shader itself.
 
+**Black frame insertion.** On a display running at 100 Hz or more, or one with variable
+refresh, a black frame between the pictures gives back the motion clarity of a CRT. It needs
+the window to present at the display's own rate instead of once per emulated frame, as it does
+today - the same change variable refresh wants anyway, and in the same place as the shader
+chain.
+
 **Sound as a subsystem.** Latency now looks after itself, which was the loudest symptom. What
 is left is structural: sound wants its own thread and a synchronization model that does not
 depend on how the audio buffer happens to be filled. Moving it does not make the work smaller,
@@ -141,6 +162,11 @@ there; a 512 tap sinc on a sliding window does it now, and every machine starts 
 What is left is the speaker itself: a real Spectrum rolls off above about 3 kHz and has no
 bottom end to speak of, which is two biquads.
 
+**Drive sound.** A floppy that sounds like one: the motor, the head stepping and loading, the
+knock at track zero. Pure atmosphere. The recordings are being made; what is left on this side
+is hooking them to the disk controller and keeping them quiet under fast disk access, fast
+forward and rewind.
+
 **Input lag.** Measured on the picture: level with Spectaculator, and only MAME is faster.
 Sound lag has never been measured, and ideally the two match.
 
@@ -161,6 +187,14 @@ good as a timer gets; reading them as SDL reports them would drop the last milli
 the polling with it. A thread of their own is the step after that, and only worth taking
 once a heavier shader starts holding the interface thread up.
 
+**Binding a gamepad.** Pads are told apart by device now, but binding one is still a dialog of
+drop-down lists. Press a button to bind it, on a picture of the pad, with ready-made sets for
+the common joystick interfaces.
+
+**Recording RZX.** Playback works, packed snapshots included; recording does not. The rewind
+history is the natural partner for it: a recording you can back out of and retry, which is how
+the hard games are recorded.
+
 ## Automation
 
 All of it wants the same thing: driving the emulator with nobody in front of it.
@@ -179,17 +213,17 @@ candidate for what it would talk to, not a commitment.
 
 ## Documentation
 
-Getting started and a debugger guide, in English, traveling with the release rather than
-living somewhere else. Written after the debugger layout settles - screenshots taken before a
-rework have to be taken again.
+The whole of the emulator - getting started, everyday use and a debugger guide - in English
+and in Russian, traveling with the release rather than living somewhere else. Both languages
+are written together on one outline, or the second never catches up. Written after the main
+window and the debugger layout settle - screenshots taken before a rework have to be taken
+again.
 
 The bigger half of it belongs in the program: tooltips, a "?" that explains the thing you
 point at, help next to the features that need it. Clicking a register in the debugger
 navigates to that address, and almost nobody knows.
 
 ## Further out
-
-**RZX.** Recording is not supported at all. Playback is, packed snapshots included.
 
 **Tape loading.** Fast loading runs any loader flat out and skips the edge loops it knows, and
 the tape stops after a loader it knows. What is left is the tape input, which is taken as a
@@ -201,15 +235,6 @@ hardware. The two Scorpion boards and the Profi v3 follow their schematics, the 
 on a real board, and ZX Evo follows its FPGA sources. ATM Turbo 2+, ZXM-Phoenix and
 the Profi v5 have nothing precise to check against yet, so they may still be off.
 
-**divMMC and esxDOS.** The one piece of add-on hardware here worth the trouble: still sold,
-still written for, and how people move files onto a real Spectrum today. Most of the cost is
-already paid - the SD card is emulated, and so is serving a host folder as one - so what is
-left is the paging, which is small. It is also half of what a ZX Next would need, if that day
-ever comes. The rest of the classic peripherals - Interface 1, +D, Multiface, Opus - are a long
-list, and Fuse has all of them; matching it there is not what would bring anyone here.
-
-**Drive sound.** A floppy that sounds like one. Pure atmosphere - MAME shows it can be done,
-and that it can be done better than MAME does it.
 
 ## Asked about often
 
